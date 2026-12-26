@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#f8fafc" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="سِكَّة" />
+
+  <title>سِكَّة | SIKKA App</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-ui="mobile">
+
+  <!-- OTP SMS/Gmail Notification Banner -->
+  <div id="otpNotificationBanner" class="otp-banner hidden">
+    <div>
+      <div style="font-size:0.74rem; color:#94a3b8;">📩 رسالة تحقق سِكَّة (SMS / Gmail)</div>
+      <div style="font-size:0.82rem;">كود استعادة كلمة المرور: <span id="otpBannerCode" class="otp-code-pill">000000</span></div>
+    </div>
+    <button class="mini-btn" style="background:#10b981; color:#fff; border:none;" onclick="autoFillOtpFromBanner()">إدخال الكود</button>
+  </div>
+
+  <div class="outer-stage">
+    <button id="frameToggleBtn" class="desktop-frame-toggle" onclick="toggleDesktopFrame()">
+      🖥️ ملء الشاشة / وضع الموبايل
+    </button>
+
+    <!-- ================= NATIVE MOBILE APP SHELL ================= -->
+    <div id="mobileAppFrame" class="mobile-app-frame">
+
+      <!-- 0. SPLASH SCREEN -->
+      <div id="appSplash" class="splash-screen">
+        <div class="splash-icon">س</div>
+        <h2 style="font-size:1.75rem; font-weight:900;">سِكَّة</h2>
+        <p style="font-size:0.88rem; color:var(--emerald); font-weight:800;">مشوارك آمن، موثوق، وبسعرك</p>
+      </div>
+
+      <!-- 1. CENTERED AUTH & FORGOT PASSWORD SCREEN -->
+      <section id="authScreen" class="auth-screen">
+        <button class="theme-btn auth-theme-btn" onclick="toggleTheme()" id="authThemeBtn">🌙 داكن</button>
+
+        <div class="auth-center-inner">
+          <div class="auth-brand-top">
+            <div class="auth-logo-emblem">س</div>
+            <h1>سِكَّة</h1>
+            <p>مشوارك آمن، موثوق، وبسعرك</p>
+          </div>
+
+          <div class="auth-card">
+            <div class="auth-tabs">
+              <button id="tabRegisterMode" class="auth-tab active" onclick="switchAuthTab('register')">🛡️ إنشاء حساب جديد</button>
+              <button id="tabLoginMode" class="auth-tab" onclick="switchAuthTab('login')">🔑 تسجيل الدخول</button>
+            </div>
+
+            <!-- REGISTER FORM WITH STRICT LIVE LIMITS -->
+            <form id="registerForm" onsubmit="handleRegister(event)">
+              <div class="form-stack">
+                <div class="field">
+                  <div class="field-head">
+                    <label>الاسم بالكامل (ثلاثي كما في البطاقة) *</label>
+                    <span id="limName" class="limit-badge">3 أسماء</span>
+                  </div>
+                  <input id="regName" type="text" maxlength="60" placeholder="الاسم الثلاثي بدون أرقام" oninput="validateLiveField('name')" required />
+                </div>
+
+                <div class="form-row-2">
+                  <div class="field">
+                    <div class="field-head">
+                      <label>رقم الموبايل *</label>
+                      <span id="limPhone" class="limit-badge">0/11</span>
+                    </div>
+                    <input id="regPhone" type="tel" maxlength="11" inputmode="numeric" placeholder="010xxxxxxxx" oninput="validateLiveField('phone')" required />
+                  </div>
+                  <div class="field">
+                    <div class="field-head">
+                      <label>كلمة المرور *</label>
+                      <span id="limPass" class="limit-badge">6+ أحرف</span>
+                    </div>
+                    <input id="regPassword" type="password" minlength="6" maxlength="64" placeholder="6 أحرف على الأقل" oninput="validateLiveField('pass')" required />
+                  </div>
+                </div>
+
+                <div class="field">
+                  <div class="field-head">
+                    <label>الرقم القومي (14 رقم بالظبط) *</label>
+                    <span id="limNid" class="limit-badge">0/14</span>
+                  </div>
+                  <input id="regNationalId" type="text" maxlength="14" inputmode="numeric" placeholder="يبدأ بـ 2 أو 3 (14 رقم)" oninput="validateLiveField('nid')" required />
+                </div>
+
+                <div class="field">
+                  <div class="field-head">
+                    <label>البريد الإلكتروني (@gmail.com فقط) *</label>
+                    <span id="limEmail" class="limit-badge">@gmail.com</span>
+                  </div>
+                  <input id="regEmail" type="email" maxlength="74" placeholder="example@gmail.com" oninput="validateLiveField('email')" required />
+                </div>
+
+                <div class="form-row-2">
+                  <div class="field">
+                    <label>العنوان بالتفصيل *</label>
+                    <input id="regAddress" type="text" minlength="5" maxlength="120" placeholder="المنطقة - الشارع" required />
+                  </div>
+                  <div class="field">
+                    <label>الوظيفة / الكلية *</label>
+                    <input id="regJob" type="text" minlength="2" maxlength="60" placeholder="المسمى الوظيفي" required />
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label>نوع الحساب</label>
+                  <select id="regRole" onchange="toggleVehicleFields()">
+                    <option value="rider">🙋‍♂️ راكب (أبحث عن توصيلة)</option>
+                    <option value="driver">🚘 كابتن / لدي وسيلة انتقال</option>
+                  </select>
+                </div>
+
+                <div id="driverExtraRow" class="form-row-2 hidden">
+                  <div class="field">
+                    <label>نوع المركبة</label>
+                    <select id="regVehicleType">
+                      <option value="car">🚘 عربية ملاكي</option>
+                      <option value="moto">🏍️ موتوسيكل</option>
+                      <option value="scooter">🛵 سكوتر</option>
+                      <option value="bike">🚲 عجلة / بايك</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label>الموديل واللوحة</label>
+                    <input id="regCar" type="text" maxlength="60" placeholder="الموديل واللوحة" />
+                  </div>
+                </div>
+
+                <label class="file-upload-label">
+                  <span id="idCardFileText">🪪 إرفاق صورة البطاقة القومية للتوثيق</span>
+                  <span style="font-weight:800;">صورة</span>
+                  <input id="regIdFile" type="file" accept="image/*" style="display:none" onchange="onIdFileChange(this)" />
+                </label>
+              </div>
+
+              <div id="regError" class="auth-error hidden"></div>
+              <button type="submit" class="btn-submit-auth">تسجيل وتوثيق الحساب</button>
+            </form>
+
+            <!-- LOGIN FORM -->
+            <form id="loginForm" class="hidden" onsubmit="handleLogin(event)">
+              <div class="form-stack">
+                <div class="field">
+                  <label>رقم الموبايل (11 رقم) أو الرقم القومي (14 رقم) أو (@gmail.com) *</label>
+                  <input id="loginIdentifier" type="text" placeholder="01xxxxxxxxx أو name@gmail.com" required />
+                </div>
+                <div class="field">
+                  <label>كلمة المرور *</label>
+                  <input id="loginPassword" type="password" placeholder="أدخل كلمة المرور" required />
+                </div>
+              </div>
+              <div id="loginError" class="auth-error hidden"></div>
+              <div id="loginSuccessMsg" class="auth-success hidden"></div>
+              <button type="submit" class="btn-submit-auth">تسجيل الدخول</button>
+              <div style="text-align:center;">
+                <button type="button" class="link-btn" onclick="switchAuthTab('forgot')">🔑 نسيت كلمة المرور؟ استعادة بكود التحقق</button>
+              </div>
+            </form>
+
+            <!-- FORGOT PASSWORD & 6-DIGIT OTP VERIFICATION FORM -->
+            <div id="forgotFormWrap" class="hidden">
+              <h3 style="font-size:0.98rem; margin-bottom:6px;">🔐 استعادة كلمة المرور بكود التحقق</h3>
+              <p style="font-size:0.76rem; color:var(--text-muted); margin-bottom:12px;">
+                أدخل رقم تليفونك (11 رقم) أو الرقم القومي (14 رقم) أو إيميلك (@gmail.com) وسيتم إرسال كود تحقق مكون من 6 أرقام فوراً.
+              </p>
+
+              <!-- Step 1: Request OTP -->
+              <form id="forgotStep1" onsubmit="handleForgotRequest(event)">
+                <div class="field">
+                  <label>رقم التليفون أو الرقم القومي أو الإيميل (@gmail.com) *</label>
+                  <input id="forgotIdentifier" type="text" placeholder="01xxxxxxxxx أو الرقم القومي أو Gmail" required />
+                </div>
+                <div id="forgotErr1" class="auth-error hidden"></div>
+                <button type="submit" class="btn-submit-auth">📩 إرسال كود التحقق (6 أرقام)</button>
+              </form>
+
+              <!-- Step 2: Verify OTP & Reset Password -->
+              <form id="forgotStep2" class="hidden" onsubmit="handleForgotConfirm(event)">
+                <div id="forgotSentInfo" class="auth-success" style="margin-bottom:10px;"></div>
+                <div class="form-stack">
+                  <div class="field">
+                    <div class="field-head">
+                      <label>كود التحقق (6 أرقام) *</label>
+                      <span class="limit-badge">6 أرقام</span>
+                    </div>
+                    <input id="forgotOtpInput" type="text" maxlength="6" inputmode="numeric" placeholder="أدخل الكود المكون من 6 أرقام" oninput="this.value=this.value.replace(/\D/g,'').slice(0,6)" required />
+                  </div>
+                  <div class="field">
+                    <label>كلمة المرور الجديدة (6 أحرف على الأقل) *</label>
+                    <input id="forgotNewPass" type="password" minlength="6" maxlength="64" placeholder="كلمة المرور الجديدة" required />
+                  </div>
+                  <div class="field">
+                    <label>تأكيد كلمة المرور الجديدة *</label>
+                    <input id="forgotConfirmPass" type="password" minlength="6" maxlength="64" placeholder="أعد كتابة كلمة المرور الجديدة" required />
+                  </div>
+                </div>
+                <div id="forgotErr2" class="auth-error hidden"></div>
+                <button type="submit" class="btn-submit-auth">✅ تأكيد الكود وتغيير كلمة المرور</button>
+              </form>
+
+              <div style="text-align:center;">
+                <button type="button" class="link-btn" onclick="switchAuthTab('login')">↩️ العودة لتسجيل الدخول</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. COMPACT APP TOP BAR -->
+      <header class="app-statusbar">
+        <div class="app-brand-mini">
+          <div class="app-logo-sm">س</div>
+          <div>
+            <strong style="font-size:0.9rem; display:block; line-height:1.1;">سِكَّة</strong>
+            <span style="font-size:0.63rem; color:var(--emerald);">🛡️ موثّق • بدون ذروة</span>
+          </div>
+        </div>
+
+        <div class="role-pill-switch">
+          <button id="btnRoleRider" class="rp-btn active" onclick="changeRole('rider')">🙋‍♂️ راكب</button>
+          <button id="btnRoleDriver" class="rp-btn" onclick="changeRole('driver')">🚘 كابتن</button>
+        </div>
+
+        <button class="theme-btn" id="mainThemeBtn" onclick="toggleTheme()" title="تبديل الوضع الفاتح والداكن">🌙</button>
+      </header>
+
+      <!-- 3. FOUR NATIVE MOBILE APP SCREENS -->
+      <div class="app-views">
+        <!-- SCREEN A: MAP + BOTTOM SHEET -->
+        <section id="viewMap" class="tab-view">
+          <div class="map-floating-pills">
+            <div style="display:flex; gap:6px;">
+              <button class="fab-pill" onclick="locateGPS()">🎯 موقعي</button>
+              <button class="fab-pill" onclick="fitMapRoute()">🗺️ المسار</button>
+            </div>
+            <button id="btnWomenFilterMap" class="fab-pill" onclick="toggleWomenFilterOnly()">👩 سيدات فقط</button>
+          </div>
+
+          <div id="gpsMap"></div>
+
+          <!-- Active Trip Card -->
+          <div id="activeRideBar" class="active-ride-bar hidden">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+              <div>
+                <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+                  <span style="font-size:0.7rem; color:var(--emerald); font-weight:800;" id="activeStatusBadge">📡 الرحلة جارية GPS</span>
+                  <span class="safety-pin-pill" id="activeSafetyPin">🔐 PIN: 4829</span>
+                </div>
+                <h4 id="activePartnerName" style="margin-top:3px; font-size:0.9rem;">--</h4>
+                <small id="activePartnerMeta" style="color:var(--text-muted); font-size:0.7rem;">--</small>
+              </div>
+              <div style="text-align:left;">
+                <span id="activePriceChip" class="price-chip paid">0 ج.م</span>
+                <small id="activeSavedVsUber" style="display:block; color:var(--emerald); font-size:0.67rem; font-weight:800;"></small>
+              </div>
+            </div>
+            <div class="progress-bar"><div id="activeProgressFill" class="progress-fill"></div></div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+              <small id="activeEtaText" style="color:var(--text-muted); font-size:0.71rem;">GPS متصل...</small>
+              <div style="display:flex; gap:5px;">
+                <button class="c-btn reject" style="flex:none;" onclick="triggerEmergencySOS()">🆘 SOS</button>
+                <button class="c-btn approve" style="flex:none;" onclick="openChatWithActive()">💬 شات</button>
+                <button class="c-btn" style="flex:none;" onclick="finishActiveTrip()">إنهاء ⭐</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pull-Up Ride Sheet -->
+          <div id="rideBottomSheet" class="ride-bottom-sheet">
+            <div class="sheet-handle-bar" onclick="toggleBottomSheet()">
+              <span id="sheetToggleHint" style="font-size:0.72rem; color:var(--text-muted); font-weight:800;">▼ تصغير الخريطة</span>
+              <div class="drag-pill"></div>
+              <span style="font-size:0.72rem; color:var(--emerald); font-weight:800;" id="lblDistance">-- كم</span>
+            </div>
+
+            <div class="parts-toggle">
+              <button id="tabPartFree" class="part-tab free" onclick="changePart('free')">
+                <strong>💚 ببلاش (في طريقي)</strong><small>0 ج.م • توفير 100%</small>
+              </button>
+              <button id="tabPartPaid" class="part-tab paid active" onclick="changePart('paid')">
+                <strong>💰 بفلوس (في طريقي)</strong><small>بسعرك • أوفر من أوبر</small>
+              </button>
+            </div>
+
+            <div class="vehicle-bar">
+              <button class="veh-chip active" data-v="all" onclick="selectVehicleFilter('all')"><span>🌐</span>الكل</button>
+              <button class="veh-chip" data-v="car" onclick="selectVehicleFilter('car')"><span>🚘</span>عربية</button>
+              <button class="veh-chip" data-v="moto" onclick="selectVehicleFilter('moto')"><span>🏍️</span>موتوسيكل</button>
+              <button class="veh-chip" data-v="scooter" onclick="selectVehicleFilter('scooter')"><span>🛵</span>سكوتر</button>
+              <button class="veh-chip" data-v="bike" onclick="selectVehicleFilter('bike')"><span>🚲</span>عجلة</button>
+            </div>
+
+            <div class="route-inputs">
+              <div class="route-line">
+                <span>🟢</span>
+                <select id="pickupSelect" onchange="onRouteChange()"></select>
+                <button id="btnPickStart" class="mini-btn" onclick="enableMapPick('pickup')">خريطة</button>
+              </div>
+              <div class="route-line">
+                <span>🏁</span>
+                <select id="dropoffSelect" onchange="onRouteChange()"></select>
+                <button id="btnPickEnd" class="mini-btn" onclick="enableMapPick('dropoff')">خريطة</button>
+                <button class="mini-btn" onclick="swapRoute()">⇅</button>
+              </div>
+            </div>
+
+            <div class="seats-price-grid">
+              <div>
+                <label style="font-size:0.7rem; color:var(--text-muted); display:block; margin-bottom:3px;">الكراسي (<span id="lblChosenVeh">🚘 عربية</span>)</label>
+                <div class="seat-pills">
+                  <button type="button" class="seat-pill active" data-s="1" onclick="selectSeats(1)">1</button>
+                  <button type="button" class="seat-pill" data-s="2" onclick="selectSeats(2)">2</button>
+                  <button type="button" class="seat-pill" data-s="3" onclick="selectSeats(3)">3</button>
+                  <button type="button" class="seat-pill" data-s="4" onclick="selectSeats(4)">4</button>
+                </div>
+              </div>
+              <div class="price-input-wrap">
+                <label id="priceInputLabel" style="font-size:0.7rem; color:var(--text-muted); display:block; margin-bottom:3px;">حط سعرك (5-2500 ج.م)</label>
+                <input id="customPriceInput" type="number" min="5" max="2500" step="5" value="65" oninput="updateUberComparator()" />
+              </div>
+            </div>
+
+            <div id="uberComparatorBox" class="uber-compare-box"></div>
+
+            <div class="guarantees-row">
+              <select id="paymentMethodSelect" class="payment-select">
+                <option value="cash_instapay">💵⚡ كاش/إنستاباي</option>
+                <option value="instapay">⚡ إنستاباي</option>
+                <option value="wallet">📱 محفظة</option>
+                <option value="cash">💵 كاش</option>
+              </select>
+              <button type="button" id="togAC" class="g-toggle active" onclick="toggleGuarantee('ac')">❄️ تكييف</button>
+              <button type="button" id="togNoSmoke" class="g-toggle active" onclick="toggleGuarantee('nosmoke')">🚭 لا تدخين</button>
+              <button type="button" id="togWomen" class="g-toggle women" onclick="toggleGuarantee('women')">👩 سيدات</button>
+            </div>
+
+            <input id="rideNoteInput" type="text" maxlength="180" class="note-input" placeholder="ملاحظة سريعة (اختياري)..." />
+            <button id="btnPublishRide" class="btn-publish paid" onclick="publishRideToDB()">🚀 اطلب مشوارك الآن</button>
+          </div>
+        </section>
+
+        <!-- SCREEN B: OFFERS -->
+        <section id="viewOffers" class="tab-view hidden">
+          <div class="screen-scroll">
+            <div class="screen-header-title">
+              <h3 id="feedHeading" style="font-size:0.95rem;">🚘 العروض الموثقة في طريقك</h3>
+              <span id="feedCounter" style="font-size:0.76rem; color:var(--emerald); font-weight:800;">0</span>
+            </div>
+            <div id="feedContainer" style="display:flex; flex-direction:column; gap:10px;"></div>
+          </div>
+        </section>
+
+        <!-- SCREEN C: CHAT -->
+        <section id="viewChat" class="tab-view hidden">
+          <div class="chat-head">
+            <div>
+              <strong id="chatTitle" style="font-size:0.9rem;">اختر شخصاً للمحادثة</strong>
+              <span id="chatSub" style="display:block; font-size:0.7rem; color:var(--emerald);">🛡️ حساب موثق بالبطاقة</span>
+            </div>
+            <button class="mini-btn" onclick="sendGPSInChat()">📍 إرسال موقعي</button>
+          </div>
+          <div id="chatBody" class="chat-body"></div>
+          <div class="quick-bar">
+            <button class="q-chip" onclick="sendQuickMsg('أنا جاهز عند اللوكيشن 📍')">أنا جاهز عند اللوكيشن 📍</button>
+            <button class="q-chip" onclick="sendQuickMsg('قدامك كام دقيقة وتوصل؟ ⏱️')">قدامك كام دقيقة؟ ⏱️</button>
+            <button class="q-chip" onclick="sendQuickMsg('معاك كود الأمان؟ 🔐')">تأكيد كود الأمان 🔐</button>
+          </div>
+          <form class="chat-form" onsubmit="submitChatMsg(event)">
+            <input id="chatTextInput" type="text" maxlength="300" placeholder="اكتب رسالتك..." autocomplete="off" />
+            <button type="submit">إرسال</button>
+          </form>
+        </section>
+
+        <!-- SCREEN D: PROFILE -->
+        <section id="viewProfile" class="tab-view hidden">
+          <div class="screen-scroll">
+            <div class="digital-id-card">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <span style="font-size:0.73rem; color:#34d399; font-weight:800;">🛡️ بطاقة عضوية سِكَّة الموثقة</span>
+                <span id="profRating" style="font-size:0.8rem; color:#fbbf24; font-weight:900;">⭐ 5.0</span>
+              </div>
+              <h3 id="profName" style="font-size:1.1rem; margin-bottom:3px;">--</h3>
+              <p id="profJob" style="font-size:0.8rem; color:#cbd5e1; margin-bottom:8px;">--</p>
+              <div style="font-size:0.76rem; background:rgba(0,0,0,0.3); padding:7px 10px; border-radius:10px; font-family:monospace;" id="profNid">الرقم القومي: --</div>
+            </div>
+
+            <div class="install-app-banner">
+              <h4 style="font-size:0.9rem; color:var(--emerald-light); margin-bottom:4px;">📲 تثبيت أبليكيشن «سِكَّة» على الموبايل</h4>
+              <p style="font-size:0.75rem; color:var(--text-muted); line-height:1.5; margin-bottom:10px;">ثبّت التطبيق بأيقونة رسمية على شاشة موبايلك (Android & iPhone) بدون متصفح!</p>
+              <button class="btn-publish free" onclick="triggerInstallApp()">📲 تثبيت التطبيق الآن (Install App)</button>
+            </div>
+
+            <button class="menu-list-btn" onclick="toggleTheme()"><span>☀️/🌙 تبديل الوضع (فاتح / داكن)</span><span id="profThemeLabel">فاتح</span></button>
+            <button class="menu-list-btn" onclick="window.location.href='/web'"><span>🌐 فتح نسخة الويبسايت الكاملة (/web)</span><span>⬅️</span></button>
+            <button class="menu-list-btn" onclick="openReviewModal(null, '⭐ تقييم أبليكيشن سِكَّة')"><span>⭐ اكتب ريفيو وتقييم</span><span>⬅️</span></button>
+            <button class="menu-list-btn" onclick="openDefectsModal()"><span>✨ ليه سِكَّة أحسن من أوبر و inDrive؟</span><span>⬅️</span></button>
+            <button class="menu-list-btn" onclick="copyShareLink()"><span>🔗 مشاركة التطبيق مع أصحابك</span><span>⬅️</span></button>
+            <button class="menu-list-btn" style="border-color:var(--danger); color:var(--danger);" onclick="logoutUser()"><span>🚪 تسجيل الخروج</span><span>⬅️</span></button>
+          </div>
+        </section>
+      </div>
+
+      <!-- 4. BOTTOM NAVIGATION BAR -->
+      <nav class="bottom-nav">
+        <button id="navMap" class="bnav-item active" onclick="switchAppTab('map')"><span class="bnav-icon">🗺️</span><span>مشواري</span></button>
+        <button id="navOffers" class="bnav-item" onclick="switchAppTab('offers')"><span class="bnav-icon">🚘</span><span>العروض</span><span id="offersCountBadge" class="bnav-badge">0</span></button>
+        <button id="navChat" class="bnav-item" onclick="switchAppTab('chat')"><span class="bnav-icon">💬</span><span>الشات</span></button>
+        <button id="navProfile" class="bnav-item" onclick="switchAppTab('profile')"><span class="bnav-icon">👤</span><span>حسابي</span></button>
+      </nav>
+
+      <!-- MODALS -->
+      <div id="negotiateModal" class="modal-overlay hidden">
+        <div class="modal-card">
+          <h3 style="font-size:1rem; margin-bottom:5px;">💬 اقتراح سعر والتفاوض الحر</h3>
+          <div class="field" style="margin-bottom:9px;">
+            <label>السعر المقترح (5 - 2500 ج.م)</label>
+            <input id="negPriceInput" type="number" min="0" max="2500" step="5" value="65" oninput="updateModalUberCompare()" />
+          </div>
+          <div id="modalUberCompare" class="uber-compare-box" style="margin-bottom:10px;"></div>
+          <div class="field" style="margin-bottom:12px;">
+            <label>رسالة مع العرض (اختياري)</label>
+            <input id="negNoteInput" type="text" maxlength="140" placeholder="مثال: أنا على نفس سكتك وجاهز" />
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn-publish paid" onclick="submitNegotiationOffer()">📨 إرسال العرض</button>
+            <button class="c-btn" style="flex:0 0 80px;" onclick="closeNegotiateModal()">إلغاء</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="reviewModal" class="modal-overlay hidden">
+        <div class="modal-card">
+          <h3 id="reviewModalTitle" style="font-size:1rem; margin-bottom:6px;">⭐ تقييم التجربة</h3>
+          <div id="starSelector" style="display:flex; gap:8px; justify-content:center; margin:12px 0; font-size:1.75rem; cursor:pointer;">
+            <span onclick="setReviewStars(1)">⭐</span><span onclick="setReviewStars(2)">⭐</span>
+            <span onclick="setReviewStars(3)">⭐</span><span onclick="setReviewStars(4)">⭐</span><span onclick="setReviewStars(5)">⭐</span>
+          </div>
+          <div class="field" style="margin-bottom:12px;">
+            <label>اكتب رأيك أو ملاحظاتك (Review)</label>
+            <input id="reviewCommentInput" type="text" maxlength="250" placeholder="اكتب رأيك في التطبيق أو المشوار..." />
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn-publish free" onclick="submitReviewToDB()">✅ إرسال التقييم</button>
+            <button class="c-btn" style="flex:0 0 80px;" onclick="closeReviewModal()">لاحقاً</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="defectsModal" class="modal-overlay hidden">
+        <div class="modal-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h3 style="font-size:0.95rem; color:var(--emerald);">✨ إزاي «سِكَّة» عالجت عيوب أوبر و inDrive؟</h3>
+            <button class="mini-btn" onclick="closeDefectsModal()">✕</button>
+          </div>
+          <table class="db-table">
+            <tbody>
+              <tr><td><strong>بدون ذروة Surge</strong></td><td>الكابتن رايح في طريقه أصلاً فالسعر دايماً أوفر 50%–100%!</td></tr>
+              <tr><td><strong>منع الكنسلة</strong></td><td>الوجهة والدفع (كاش / إنستاباي) واضحين قبل القبول.</td></tr>
+              <tr><td><strong>التكييف مضمون</strong></td><td>شروط التكييف ومنع التدخين و(سيدات فقط) محددة مسبقاً.</td></tr>
+              <tr><td><strong>أمان البطاقة + PIN</strong></td><td>توثيق بالرقم القومي 14 رقم + كود PIN للركوب + زرار SOS.</td></tr>
+              <tr><td><strong>كل الوسائل</strong></td><td>عربيات 🚘، موتوسيكلات 🏍️، سكوتر 🛵، وعجل كهربائي 🚲.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="iosInstallModal" class="modal-overlay hidden">
+        <div class="modal-card">
+          <h3 style="font-size:1rem; color:var(--emerald); margin-bottom:8px;">📲 تثبيت أبليكيشن «سِكَّة»</h3>
+          <p style="font-size:0.82rem; line-height:1.7; color:var(--text-muted); margin-bottom:14px;">
+            • <strong>على الآيفون (Safari):</strong> اضغط مشاركة <strong>(Share ⬆️)</strong> ثم <strong>«إضافة إلى الشاشة الرئيسية»</strong>.<br />
+            • <strong>على الأندرويد (Chrome):</strong> اضغط القائمة <strong>(⋮)</strong> ثم <strong>«تثبيت التطبيق / Install App»</strong>.
+          </p>
+          <button class="btn-publish free" onclick="document.getElementById('iosInstallModal').classList.add('hidden')">تمام 👍</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastBox" class="toast-box"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
