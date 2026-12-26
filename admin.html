@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لوحة إدارة وقاعدة بيانات سِكَّة | SIKKA Admin & Database</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --panel: #ffffff;
+      --card: #f8fafc;
+      --border: #e2e8f0;
+      --emerald: #059669;
+      --amber: #d97706;
+      --danger: #dc2626;
+      --text: #0f172a;
+      --muted: #475569;
+    }
+    [data-theme="dark"] {
+      --bg: #070b14;
+      --panel: #111827;
+      --card: #182235;
+      --border: rgba(255,255,255,0.1);
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --danger: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Cairo', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      direction: rtl;
+      min-height: 100vh;
+    }
+    button, input { font-family: inherit; }
+    .hidden { display: none !important; }
+
+    /* Admin Login Gate */
+    .gate {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 20%, rgba(16,185,129,0.14), transparent 45%), var(--bg);
+    }
+    .gate-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+    }
+    .logo {
+      width: 52px; height: 52px; margin: 0 auto 10px;
+      border-radius: 15px;
+      background: linear-gradient(135deg, var(--emerald), var(--amber));
+      color: #04130d; font-size: 1.6rem; font-weight: 900;
+      display: grid; place-items: center;
+    }
+    .gate-card input {
+      width: 100%; padding: 11px 14px; margin: 16px 0 12px;
+      border-radius: 10px; border: 1.5px solid var(--border);
+      background: var(--card); color: var(--text); font-size: 0.95rem; text-align: center;
+    }
+    .btn {
+      padding: 9px 15px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text); font-weight: 800; font-size: 0.82rem;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-primary {
+      width: 100%; padding: 12px; border: none;
+      background: linear-gradient(135deg, var(--emerald), #059669);
+      color: #04130d; font-size: 0.95rem; justify-content: center;
+    }
+    .btn-danger { border-color: rgba(239,68,68,0.45); color: #fca5a5; }
+
+    /* Dashboard */
+    .top {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    }
+    .container { max-width: 1360px; margin: 0 auto; padding: 20px; }
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px; margin-bottom: 18px;
+    }
+    .stat-box {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 15px;
+    }
+    .stat-box strong { display: block; font-size: 1.65rem; color: #34d399; }
+    .stat-box span { font-size: 0.8rem; color: var(--muted); }
+
+    .toolbar {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 10px; flex-wrap: wrap; margin-bottom: 14px;
+    }
+    .tabs { display: flex; gap: 7px; flex-wrap: wrap; }
+    .tab {
+      padding: 8px 15px; border-radius: 99px; border: 1px solid var(--border);
+      background: var(--panel); color: var(--muted); font-weight: 800; font-size: 0.82rem; cursor: pointer;
+    }
+    .tab.active { background: var(--emerald); color: #04130d; border-color: var(--emerald); }
+
+    .search-input {
+      padding: 8px 14px; border-radius: 99px; border: 1px solid var(--border);
+      background: var(--panel); color: #fff; min-width: 270px; font-size: 0.84rem;
+    }
+
+    .table-wrap {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 16px; overflow-x: auto;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.81rem; }
+    th, td { padding: 11px 12px; border-bottom: 1px solid var(--border); text-align: right; vertical-align: middle; }
+    th { background: var(--card); color: #34d399; font-weight: 800; white-space: nowrap; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+    .nid-code { font-family: monospace; font-size: 0.88rem; color: #fbbf24; font-weight: 700; letter-spacing: 0.5px; }
+    .id-thumb {
+      width: 54px; height: 36px; object-fit: cover; border-radius: 6px;
+      border: 1px solid #34d399; cursor: pointer;
+    }
+    .pill {
+      display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 0.72rem; font-weight: 800;
+    }
+    .pill.real { background: rgba(16,185,129,0.2); color: #34d399; }
+    .pill.seed { background: rgba(148,163,184,0.15); color: #94a3b8; }
+    .pill.banned { background: rgba(239,68,68,0.2); color: #fca5a5; }
+
+    /* Image Modal */
+    .img-modal {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+      display: flex; align-items: center; justify-content: center; z-index: 3000; padding: 20px;
+    }
+    .img-modal img { max-width: 92vw; max-height: 85vh; border-radius: 14px; border: 2px solid var(--emerald); }
+  </style>
+</head>
+<body>
+
+  <!-- 1. OWNER LOGIN GATE -->
+  <section id="loginGate" class="gate">
+    <div class="gate-card">
+      <div class="logo">س</div>
+      <h2>لوحة قاعدة البيانات والتوثيق</h2>
+      <p style="font-size:0.84rem; color:var(--muted); margin-top:4px;">خاصة بمالك تطبيق «سِكَّة» فقط لمراجعة البطايق القومية والرحلات والريفيوهات</p>
+      <form onsubmit="loginAdmin(event)">
+        <input id="adminKeyInput" type="password" placeholder="أدخل كلمة مرور الإدارة..." required />
+        <div id="gateErr" class="hidden" style="color:#fca5a5; font-size:0.8rem; margin-bottom:10px;">كلمة المرور غير صحيحة</div>
+        <button type="submit" class="btn btn-primary">🔐 فتح قاعدة البيانات</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- 2. DATABASE DASHBOARD -->
+  <section id="dashboard" class="hidden">
+    <header class="top">
+      <div style="display:flex; align-items:center; gap:12px;">
+        <div class="logo" style="width:38px; height:38px; font-size:1.2rem; margin:0;">س</div>
+        <div>
+          <h3 style="font-size:1.05rem;">قاعدة بيانات سِكَّة (SQLite Admin & KYC Center)</h3>
+          <small id="dbPathText" style="color:var(--muted); font-size:0.74rem;">متصل بقاعدة البيانات الحية</small>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn" onclick="toggleAdminTheme()" id="adminThemeBtn">🌙 داكن</button>
+        <button class="btn" onclick="loadOverview()">🔄 تحديث البيانات</button>
+        <button class="btn" onclick="exportUsersCSV()">📊 تصدير البطايق (CSV)</button>
+        <button class="btn" onclick="downloadRawDB()">📥 تحميل ملف sikka.db</button>
+        <button class="btn btn-danger" onclick="clearSeededDemo()">🧹 مسح الحسابات الافتراضية</button>
+        <a href="/web" class="btn" style="text-decoration:none;">🌐 الويبسايت</a>
+        <a href="/app" class="btn" style="text-decoration:none;">📱 الأبليكيشن</a>
+        <button class="btn" onclick="logoutAdmin()">خروج</button>
+      </div>
+    </header>
+
+    <div class="container">
+      <div class="stats-grid">
+        <div class="stat-box"><strong id="stUsers">0</strong><span>إجمالي المستخدمين الموثقين</span></div>
+        <div class="stat-box"><strong id="stRealUsers">0</strong><span>تسجيلات حقيقية جديدة</span></div>
+        <div class="stat-box"><strong id="stRides">0</strong><span>المشاوير والطلبات</span></div>
+        <div class="stat-box"><strong id="stOffers">0</strong><span>عروض التفاوض على الأسعار</span></div>
+        <div class="stat-box"><strong id="stReviews">0</strong><span>التقييمات والريفيوهات ⭐</span></div>
+        <div class="stat-box"><strong id="stMsgs">0</strong><span>رسائل الشات المسجلة</span></div>
+      </div>
+
+      <div class="toolbar">
+        <div class="tabs">
+          <button class="tab active" data-t="users" onclick="switchTab('users')">🪪 المستخدمين والبطايق القومية</button>
+          <button class="tab" data-t="rides" onclick="switchTab('rides')">🚘 المشاوير والطلبات</button>
+          <button class="tab" data-t="offers" onclick="switchTab('offers')">💬 التفاوض والعروض</button>
+          <button class="tab" data-t="reviews" onclick="switchTab('reviews')">⭐ الريفيوهات والتقييمات</button>
+          <button class="tab" data-t="messages" onclick="switchTab('messages')">📨 سجل الشات والأمان</button>
+        </div>
+
+        <input id="searchBox" class="search-input" type="text" placeholder="🔍 ابحث بالاسم أو الموبايل أو الرقم القومي..." oninput="renderActiveTable()" />
+      </div>
+
+      <div id="tableContainer" class="table-wrap"></div>
+    </div>
+  </section>
+
+  <!-- Zoom ID Image Modal -->
+  <div id="imgModal" class="img-modal hidden" onclick="this.classList.add('hidden')">
+    <img id="zoomedImg" src="" alt="صورة البطاقة القومية" />
+  </div>
+
+  <script>
+    let adminKey = sessionStorage.getItem('sikka_admin_key') || '';
+    let dbData = null;
+    let activeTab = 'users';
+
+    function toggleAdminTheme() {
+      const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', cur);
+      localStorage.setItem('sikka_theme', cur);
+      const b = document.getElementById('adminThemeBtn');
+      if (b) b.textContent = cur === 'dark' ? '☀️ فاتح' : '🌙 داكن';
+    }
+    (function initAdminTheme() {
+      const saved = localStorage.getItem('sikka_theme') || 'light';
+      document.documentElement.setAttribute('data-theme', saved);
+      const b = document.getElementById('adminThemeBtn');
+      if (b) b.textContent = saved === 'dark' ? '☀️ فاتح' : '🌙 داكن';
+    })();
+
+    if (adminKey) {
+      loadOverview();
+    }
+
+    async function loginAdmin(e) {
+      e.preventDefault();
+      adminKey = document.getElementById('adminKeyInput').value.trim();
+      const ok = await loadOverview();
+      if (!ok) {
+        document.getElementById('gateErr').classList.remove('hidden');
+      } else {
+        sessionStorage.setItem('sikka_admin_key', adminKey);
+      }
+    }
+
+    function logoutAdmin() {
+      sessionStorage.removeItem('sikka_admin_key');
+      location.reload();
+    }
+
+    async function loadOverview() {
+      try {
+        const res = await fetch('/api/admin/overview', {
+          headers: { 'X-Admin-Key': adminKey }
+        });
+        if (!res.ok) return false;
+        dbData = await res.json();
+        document.getElementById('loginGate').classList.add('hidden');
+        document.getElementById('dashboard').classList.remove('hidden');
+
+        document.getElementById('dbPathText').textContent = `ملف القاعدة: ${dbData.db_file} • تحديث تلقائي حي`;
+        document.getElementById('stUsers').textContent = dbData.counts.users;
+        document.getElementById('stRealUsers').textContent = dbData.counts.real_users;
+        document.getElementById('stRides').textContent = dbData.counts.rides;
+        document.getElementById('stOffers').textContent = dbData.counts.offers;
+        document.getElementById('stReviews').textContent = dbData.counts.reviews;
+        document.getElementById('stMsgs').textContent = dbData.counts.messages;
+
+        renderActiveTable();
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function switchTab(t) {
+      activeTab = t;
+      document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b.dataset.t === t));
+      renderActiveTable();
+    }
+
+    function showZoomImg(src) {
+      document.getElementById('zoomedImg').src = src;
+      document.getElementById('imgModal').classList.remove('hidden');
+    }
+
+    async function toggleBanUser(uid, ban) {
+      await fetch('/api/admin/toggle-ban', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Admin-Key': adminKey },
+        body: JSON.stringify({ user_id: uid, ban })
+      });
+      loadOverview();
+    }
+
+    async function deleteRide(rid) {
+      await fetch('/api/admin/delete-ride', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Admin-Key': adminKey },
+        body: JSON.stringify({ ride_id: rid })
+      });
+      loadOverview();
+    }
+
+    async function clearSeededDemo() {
+      if (!confirm('هل تريد حذف جميع الحسابات الافتراضية والإبقاء على المستخدمين الحقيقيين المسجلين فقط؟')) return;
+      await fetch('/api/admin/clear-seeded', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Admin-Key': adminKey },
+        body: '{}'
+      });
+      loadOverview();
+    }
+
+    function downloadRawDB() {
+      window.location.href = `/api/admin/download-db?key=${encodeURIComponent(adminKey)}`;
+    }
+
+    function exportUsersCSV() {
+      if (!dbData || !dbData.users) return;
+      const header = ['ID', 'الاسم', 'الموبايل', 'الإيميل', 'الرقم القومي', 'العنوان', 'الوظيفة', 'النوع', 'المركبة', 'تاريخ التسجيل'];
+      const rows = dbData.users.map((u) => [
+        u.id, u.full_name, u.phone, u.email, `"${u.national_id}"`, u.address, u.job_title, u.role, u.vehicle_type, u.created_at
+      ]);
+      const csv = '\uFEFF' + [header.join(','), ...rows.map((r) => r.map((x) => `"${String(x || '').replace(/"/g, '""')}"`).join(','))].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'sikka_verified_users.csv';
+      a.click();
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function renderActiveTable() {
+      if (!dbData) return;
+      const q = document.getElementById('searchBox').value.trim().toLowerCase();
+      const wrap = document.getElementById('tableContainer');
+
+      if (activeTab === 'users') {
+        const list = dbData.users.filter((u) =>
+          !q || [u.full_name, u.phone, u.national_id, u.email, u.job_title, u.address].some((v) => String(v || '').toLowerCase().includes(q))
+        );
+        wrap.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>#</th><th>الاسم بالكامل</th><th>الموبايل</th><th>الإيميل</th>
+                <th>الرقم القومي (14 رقم)</th><th>صورة البطاقة</th><th>العنوان</th>
+                <th>الوظيفة</th><th>الحساب والمركبة</th><th>التقييم</th><th>إجراء</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${list.map((u) => `
+                <tr>
+                  <td>#${u.id}</td>
+                  <td>
+                    <strong>${esc(u.full_name)}</strong><br/>
+                    <span class="pill ${u.is_banned ? 'banned' : u.is_seeded ? 'seed' : 'real'}">
+                      ${u.is_banned ? '🚫 محظور' : u.is_seeded ? 'بيانات أولية' : '✅ مستخدم حقيقي'}
+                    </span>
+                  </td>
+                  <td>${esc(u.phone)}</td>
+                  <td>${esc(u.email)}</td>
+                  <td class="nid-code">${esc(u.national_id)}</td>
+                  <td>
+                    ${u.id_card_image
+                      ? `<img class="id-thumb" src="${u.id_card_image}" onclick="showZoomImg(this.src)" title="اضغط للتكبير" />`
+                      : `<span style="color:var(--muted); font-size:0.73rem;">رقم قومي مسجل</span>`}
+                  </td>
+                  <td>${esc(u.address)}</td>
+                  <td>${esc(u.job_title)}</td>
+                  <td>${u.role === 'driver' ? '🚘 درايفر' : '🙋‍♂️ راكب'} (${esc(u.vehicle_type)})<br/><small style="color:var(--muted)">${esc(u.car_model)}</small></td>
+                  <td>⭐ ${u.rating}</td>
+                  <td>
+                    <button class="btn ${u.is_banned ? '' : 'btn-danger'}" onclick="toggleBanUser(${u.id}, ${!u.is_banned})">
+                      ${u.is_banned ? 'تفعيل' : 'حظر'}
+                    </button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>`;
+      } else if (activeTab === 'rides') {
+        wrap.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>#</th><th>صاحب الإعلان</th><th>المركبة</th><th>من ⬅️ إلى</th>
+                <th>سعر سِكَّة vs أوبر</th><th>الدفع</th><th>كود الأمان PIN</th><th>الحالة</th><th>إجراء</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${dbData.rides.map((r) => `
+                <tr>
+                  <td>#${r.id}</td>
+                  <td><strong>${esc(r.owner_name)}</strong><br/><small style="color:var(--muted)">${esc(r.owner_phone)}</small></td>
+                  <td>${esc(r.vehicle_type)} (${r.seats} كرسي)</td>
+                  <td>${esc(r.from_name)} ⬅️ ${esc(r.to_name)}</td>
+                  <td><strong style="color:#34d399">${r.proposed_price} ج.م</strong> <small style="text-decoration:line-through; color:#f87171">أوبر ${r.uber_estimate}</small></td>
+                  <td>${esc(r.payment_method)}</td>
+                  <td class="nid-code">${esc(r.safety_pin)}</td>
+                  <td>${esc(r.status)}</td>
+                  <td><button class="btn btn-danger" onclick="deleteRide(${r.id})">حذف</button></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>`;
+      } else if (activeTab === 'offers') {
+        wrap.innerHTML = `
+          <table>
+            <thead>
+              <tr><th>#</th><th>رحلة رقم</th><th>من ⬅️ إلى</th><th>السعر المقترح</th><th>الحالة</th><th>الرسالة</th><th>التوقيت</th></tr>
+            </thead>
+            <tbody>
+              ${dbData.offers.map((o) => `
+                <tr>
+                  <td>#${o.id}</td>
+                  <td>#${o.ride_id}</td>
+                  <td>${esc(o.sender_name)} ⬅️ ${esc(o.receiver_name)}</td>
+                  <td><strong>${o.amount} ج.م</strong></td>
+                  <td>${esc(o.status)}</td>
+                  <td>${esc(o.note)}</td>
+                  <td>${esc(o.created_at)}</td>
+                </tr>
+              `).join('') || '<tr><td colspan="7">لا توجد عروض بعد</td></tr>'}
+            </tbody>
+          </table>`;
+      } else if (activeTab === 'reviews') {
+        wrap.innerHTML = `
+          <table>
+            <thead>
+              <tr><th>#</th><th>صاحب التقييم</th><th>التقييم لـ</th><th>النجوم</th><th>التعليق / الريفيو</th><th>التوقيت</th></tr>
+            </thead>
+            <tbody>
+              ${dbData.reviews.map((rv) => `
+                <tr>
+                  <td>#${rv.id}</td>
+                  <td><strong>${esc(rv.reviewer_name)}</strong></td>
+                  <td>${esc(rv.target_name)}</td>
+                  <td style="color:#fbbf24">${'⭐'.repeat(rv.stars)} (${rv.stars}/5)</td>
+                  <td>${esc(rv.comment)}</td>
+                  <td>${esc(rv.created_at)}</td>
+                </tr>
+              `).join('') || '<tr><td colspan="6">لا توجد تقييمات مسجلة بعد</td></tr>'}
+            </tbody>
+          </table>`;
+      } else if (activeTab === 'messages') {
+        wrap.innerHTML = `
+          <table>
+            <thead>
+              <tr><th>#</th><th>المرسل</th><th>المستقبل</th><th>نص الرسالة</th><th>إحداثيات GPS</th><th>التوقيت</th></tr>
+            </thead>
+            <tbody>
+              ${dbData.messages.map((m) => `
+                <tr>
+                  <td>#${m.id}</td>
+                  <td><strong>${esc(m.sender_name)}</strong></td>
+                  <td>${esc(m.receiver_name)}</td>
+                  <td>${esc(m.text)}</td>
+                  <td style="font-size:0.74rem; color:#34d399">${esc(m.gps_json)}</td>
+                  <td>${esc(m.created_at)}</td>
+                </tr>
+              `).join('') || '<tr><td colspan="6">لا توجد رسائل مسجلة بعد</td></tr>'}
+            </tbody>
+          </table>`;
+      }
+    }
+  </script>
+</body>
+</html>
